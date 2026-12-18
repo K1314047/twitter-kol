@@ -6,80 +6,234 @@
   <title>KOL 推文精选目录</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
   <!-- FontAwesome 图标库 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Inter 字体 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
     body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
     /* 卡片悬浮过渡效果 */
     .tweet-card-item {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  border-color 0.22s ease,
+                  background-color 0.22s ease;
     }
     .tweet-card-item:hover {
       transform: translateY(-2px);
     }
+    /* 卡片入场动画 */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up {
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    /* 隐藏横向滚动条 */
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 搜索命中高亮 */
+    mark.search-hit {
+      background: rgba(253, 230, 138, 0.75);
+      color: inherit;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+    .dark mark.search-hit {
+      background: rgba(245, 158, 11, 0.32);
+    }
+    /* 分类标签配色（自适应深浅色） */
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      border-width: 1px;
+      white-space: nowrap;
+      line-height: 1.5;
+    }
+    .cat-badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: currentColor;
+      opacity: 0.8;
+    }
+    .cat-violet  { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+    .cat-sky     { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+    .cat-emerald { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .cat-amber   { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .cat-indigo  { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+    .cat-rose    { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+    .cat-orange  { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+    .cat-slate   { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+    .dark .cat-violet  { background: rgba(139,92,246,.12); color: #c4b5fd; border-color: rgba(139,92,246,.28); }
+    .dark .cat-sky     { background: rgba(14,165,233,.12); color: #7dd3fc; border-color: rgba(14,165,233,.28); }
+    .dark .cat-emerald { background: rgba(16,185,129,.12); color: #6ee7b7; border-color: rgba(16,185,129,.28); }
+    .dark .cat-amber   { background: rgba(245,158,11,.12); color: #fcd34d; border-color: rgba(245,158,11,.28); }
+    .dark .cat-indigo  { background: rgba(99,102,241,.14); color: #a5b4fc; border-color: rgba(99,102,241,.30); }
+    .dark .cat-rose    { background: rgba(244,63,94,.12); color: #fda4af; border-color: rgba(244,63,94,.28); }
+    .dark .cat-orange  { background: rgba(249,115,22,.12); color: #fdba74; border-color: rgba(249,115,22,.28); }
+    .dark .cat-slate   { background: rgba(148,163,184,.12); color: #cbd5e1; border-color: rgba(148,163,184,.25); }
+    /* 自定义下拉框箭头 */
+    .sort-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    /* 搜索快捷键提示 */
+    .kbd-hint {
+      font-size: 10px;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 5px;
+      border: 1px solid rgb(226 232 240);
+      color: rgb(148 163 184);
+      background: #fff;
+    }
+    .dark .kbd-hint { border-color: rgb(51 65 85); background: rgb(30 41 59); color: rgb(148 163 184); }
   </style>
 </head>
-<body class="bg-slate-50/80 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 min-h-screen flex flex-col antialiased transition-colors duration-300 selection:bg-sky-200 selection:text-sky-900 dark:selection:bg-sky-500/30 dark:selection:text-sky-100">
 
   <!-- 顶部 Header -->
-  <header class="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200/80">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-      
+  <header class="bg-white/80 dark:bg-slate-950/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+
       <!-- 品牌/标题 -->
       <div class="flex items-center gap-3 w-full sm:w-auto">
-        <div class="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-white shrink-0 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 shrink-0 shadow-sm">
           <i class="fa-brands fa-x-twitter text-lg"></i>
         </div>
         <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight">KOL 推文精选目录</h1>
-          <p class="text-xs text-slate-500">精选 Twitter/X 优质深度长文与干货</p>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight tracking-tight">KOL 推文精选目录</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">精选 Twitter/X 优质深度长文与干货</p>
         </div>
       </div>
 
-      <!-- 实时搜索框 -->
-      <div class="relative w-full sm:w-72">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-        <input 
-          type="text" 
-          id="searchInput" 
-          placeholder="搜索主题、作者或 @handle..." 
-          class="w-full bg-slate-100/80 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-slate-300 text-slate-800 text-xs rounded-full pl-9 pr-8 py-2.5 outline-none transition-all duration-200 placeholder-slate-400"
-          oninput="filterTweets()"
-        >
-        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-          <i class="fa-solid fa-circle-xmark"></i>
+      <!-- 实时搜索框 + 主题切换 -->
+      <div class="flex items-center gap-2 w-full sm:w-auto sm:flex-1 sm:max-w-sm sm:justify-end">
+        <div class="relative flex-1 sm:max-w-xs">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="搜索主题、作者或分类..."
+            class="w-full bg-slate-100/80 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 border border-transparent focus:border-slate-300 dark:focus:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-full pl-9 pr-9 py-2.5 outline-none transition-all duration-200 placeholder-slate-400 dark:placeholder-slate-500 focus:ring-4 focus:ring-sky-100 dark:focus:ring-sky-500/10"
+            oninput="onSearchInput()"
+          >
+          <span id="kbdHint" class="kbd-hint absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-block pointer-events-none">/</span>
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs transition-colors">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="切换深色 / 浅色模式"
+          class="w-9 h-9 shrink-0 rounded-full bg-slate-100/80 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition-all duration-200">
+          <i id="themeIcon" class="fa-solid fa-moon text-xs"></i>
         </button>
       </div>
 
     </div>
   </header>
 
-  <!-- 主体内容 (单排单列居中布局) -->
-  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+  <!-- 主体内容 -->
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+
+    <!-- 概览面板 -->
+    <section class="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 sm:p-6 mb-6 shadow-sm">
+      <!-- 装饰光晕 -->
+      <div class="pointer-events-none absolute -top-16 -right-10 w-48 h-48 rounded-full bg-sky-200/40 dark:bg-sky-500/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-20 -left-10 w-48 h-48 rounded-full bg-violet-200/40 dark:bg-violet-500/10 blur-3xl"></div>
+
+      <div class="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+            Curated · X / Twitter
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">把值得反复读的长文，<br class="sm:hidden">收进一个目录</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md leading-relaxed">按主题分类整理、支持关键词即时检索，点击任意卡片直达原文。</p>
+        </div>
+      </div>
+
+      <!-- 统计数字 -->
+      <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+        <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-3">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+            <i class="fa-regular fa-bookmark text-[10px]"></i> 收录文章
+          </div>
+          <div id="statTotal" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-none">0</div>
+        </div>
+        <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-3">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+            <i class="fa-solid fa-layer-group text-[10px]"></i> 主题分类
+          </div>
+          <div id="statCategories" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-none">0</div>
+        </div>
+        <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-3">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+            <i class="fa-regular fa-user text-[10px]"></i> 收录作者
+          </div>
+          <div id="statAuthors" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-none">0</div>
+        </div>
+        <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-3">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+            <i class="fa-regular fa-clock text-[10px]"></i> 最近更新
+          </div>
+          <div id="statLatest" class="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums leading-5">—</div>
+        </div>
+      </div>
+    </section>
 
     <!-- 分类 Filter 标签按钮 -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-6 scrollbar-none" id="categoryContainer">
+    <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-5 scrollbar-none" id="categoryContainer">
       <!-- 分类按钮由 JS 渲染 -->
     </div>
 
-    <!-- 列表统计与排序信息 -->
-    <div class="flex items-center justify-between text-xs text-slate-500 mb-4 px-1">
+    <!-- 列表统计与排序栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-4 px-1">
       <div class="flex items-center gap-1.5 font-medium">
         <span>已为您筛选出</span>
-        <span id="tweetCount" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full text-[11px] font-bold">0</span>
+        <span id="tweetCount" class="bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums">0</span>
         <span>篇精选文章</span>
+        <span id="activeFilterHint" class="hidden text-slate-400 dark:text-slate-500"></span>
       </div>
-      <span class="text-slate-400">点击卡片直接跳转原文</span>
+      <div class="flex items-center gap-2">
+        <label for="sortSelect" class="hidden sm:inline text-slate-400 dark:text-slate-500">排序</label>
+        <select id="sortSelect" onchange="onSortChange()"
+          class="sort-select bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs rounded-full pl-3.5 pr-7 py-1.5 outline-none cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 focus:ring-2 focus:ring-sky-200 dark:focus:ring-sky-500/20 transition-all">
+          <option value="newest">最新发布</option>
+          <option value="oldest">最早发布</option>
+          <option value="title">标题排序</option>
+        </select>
+      </div>
     </div>
 
-    <!-- 单排推文列表容器 -->
+    <!-- 单列推文列表容器 -->
     <div id="tweetContainer" class="flex flex-col gap-3.5">
       <!-- 推文卡片列表将由 JS 动态填充 -->
     </div>
@@ -87,9 +241,15 @@
   </main>
 
   <!-- 页脚 Footer -->
-  <footer class="border-t border-slate-200 bg-white py-6 mt-12 text-center text-xs text-slate-400">
-    <p>© 2026 Twitter/X KOL 精选集 · 持续更新中</p>
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-6 mt-12 text-center text-xs text-slate-400 dark:text-slate-500">
+    <p>© 2026 Twitter/X KOL 精选集 · 持续更新中 · 共 <span id="footerCount">0</span> 篇</p>
   </footer>
+
+  <!-- 回到顶部 -->
+  <button id="backToTopBtn" onclick="scrollToTop()" title="回到顶部"
+    class="fixed bottom-6 right-5 z-40 w-10 h-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-lg shadow-slate-900/20 flex items-center justify-center opacity-0 translate-y-3 pointer-events-none transition-all duration-200 hover:-translate-y-0.5">
+    <i class="fa-solid fa-arrow-up text-xs"></i>
+  </button>
 
   <script>
     // 注意：无需手动维护数组顺序，渲染时会自动按 date 倒序排列（最新在最上）
@@ -195,6 +355,27 @@
         date: "2026-10-15"
       },
       {
+        id: 11,
+        title: "币安钱包 Agentic Wallet 丨独眼 AI 学习笔记（一）",
+        authorName: "0x独眼",
+        authorHandle: "@0xduyan",
+        avatar: "https://pbs.twimg.com/profile_images/2024520912763310084/m1GwXdQO_400x400.jpg",
+        url: "https://x.com/0xduyan/status/2113595265768919106",
+        category: "AI干货",
+        date: "2026-10-23"
+      },
+      {
+        id: 12,
+        title: "每月约4块钱，手把手教你用阿里云搭建一台东京VPS",
+        authorName: "希平",
+        authorHandle: "@xiping_ai",
+        avatar: "https://pbs.twimg.com/profile_images/2108357320313028608/X9sGwqmo_400x400.jpg",
+        url: "https://x.com/xiping_ai/status/2133490257471664598",
+        category: "前端/开发",
+        date: "2026-12-17",
+        summary: "阿里云东京抢占式实例 2核512M + 1GiB 系统盘，搭配 Alpine 与 CDT 每月 200GB 免费流量，实测月成本约 4.12 元，附选配、EIP、SSH 登录与查账单全流程。"
+      },
+      {
         id: 1066,
         title: "普通人如何建立个人数字资产与 Twitter/X 社交影响力：10 个实用的长期主义运营心法",
         authorName: "晴儿",
@@ -206,134 +387,294 @@
       }
     ];
 
-    // 分类列表
-    const categories = ['全部', 'AI干货', 'AI工具', 'LP教程','副业思考', '前端/开发','安全知识','加密货币'];
+    // 分类列表（展示顺序；数据里出现的新分类会自动追加）
+    const categories = ['全部', 'AI干货', 'AI工具', 'LP教程', '副业思考', '前端/开发', '安全知识', '加密货币'];
+
+    // 分类配色映射
+    const CATEGORY_STYLES = {
+      'AI干货':   'cat-violet',
+      'AI工具':   'cat-sky',
+      'LP教程':   'cat-emerald',
+      '副业思考': 'cat-amber',
+      '前端/开发': 'cat-indigo',
+      '安全知识': 'cat-rose',
+      '加密货币': 'cat-orange'
+    };
+
     let currentCategory = '全部';
+    let currentSort = 'newest';
+    let keyword = '';
 
-    // 按发布日期倒序排序工具函数（最新在前，不修改原数组）
-    // date 为 YYYY-MM-DD 格式，字符串比较等价于日期比较
-    function sortByDateDesc(list) {
-      return list.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const $ = id => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // 初始化分类按钮
+    // 关键词高亮（先转义再包裹 mark）
+    function highlight(text, kw) {
+      const safe = escapeHtml(text);
+      if (!kw) return safe;
+      const pattern = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('(' + pattern + ')', 'gi');
+      return safe.replace(re, '<mark class="search-hit">$1</mark>');
+    }
+
+    // 按发布日期排序（不修改原数组）
+    function sortList(list) {
+      return list.slice().sort((a, b) => {
+        if (currentSort === 'oldest') return a.date.localeCompare(b.date);
+        if (currentSort === 'title') return a.title.localeCompare(b.title, 'zh-Hans-CN');
+        return b.date.localeCompare(a.date);
+      });
+    }
+
+    // 概览统计
+    function renderStats() {
+      const total = tweetsData.length;
+      const catSet = new Set(tweetsData.map(t => t.category));
+      const authorSet = new Set(tweetsData.map(t => t.authorHandle));
+      const latest = tweetsData.map(t => t.date).sort().pop() || '—';
+      $('statTotal').innerText = total;
+      $('statCategories').innerText = catSet.size;
+      $('statAuthors').innerText = authorSet.size;
+      $('statLatest').innerText = latest;
+      $('footerCount').innerText = total;
+    }
+
+    // 初始化分类按钮（带数量统计，自动隐藏空分类）
     function renderCategoryButtons() {
-      const container = document.getElementById('categoryContainer');
-      container.innerHTML = categories.map(cat => `
-        <button 
-          onclick="selectCategory('${cat}')" 
-          class="category-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-200 cursor-pointer ${
-            currentCategory === cat 
-              ? 'bg-slate-900 text-white shadow-sm ring-2 ring-slate-900 ring-offset-1' 
-              : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80'
-          }"
-        >
-          ${cat}
-        </button>
-      `).join('');
+      const container = $('categoryContainer');
+      const counts = {};
+      tweetsData.forEach(t => { counts[t.category] = (counts[t.category] || 0) + 1; });
+
+      const ordered = ['全部']
+        .concat(categories.filter(c => c !== '全部' && counts[c]))
+        .concat(Object.keys(counts).filter(c => !categories.includes(c)));
+
+      container.innerHTML = ordered.map(cat => {
+        const n = cat === '全部' ? tweetsData.length : counts[cat];
+        const active = currentCategory === cat;
+        return `
+          <button
+            onclick="selectCategory('${escapeHtml(cat)}')"
+            class="category-btn group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-200 cursor-pointer ${
+              active
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm ring-2 ring-slate-900/10 dark:ring-white/10'
+                : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-slate-800'
+            }"
+          >
+            ${escapeHtml(cat)}
+            <span class="text-[10px] font-bold tabular-nums ${active ? 'text-white/60 dark:text-slate-900/50' : 'text-slate-400 dark:text-slate-500'}">${n}</span>
+          </button>
+        `;
+      }).join('');
     }
 
-    // 渲染单列推文列表
-    function renderTweets(list) {
-      const container = document.getElementById('tweetContainer');
-      document.getElementById('tweetCount').innerText = list.length;
+    // 渲染推文列表
+    function renderTweets() {
+      const container = $('tweetContainer');
+      const kw = keyword.trim();
+      const kwLower = kw.toLowerCase();
+
+      // 筛选：分类 + 关键词（标题 / 作者 / handle / 分类 / 摘要）
+      const filtered = tweetsData.filter(item => {
+        const okCategory = currentCategory === '全部' || item.category === currentCategory;
+        if (!okCategory) return false;
+        if (!kwLower) return true;
+        return [item.title, item.authorName, item.authorHandle, item.category, item.summary || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(kwLower);
+      });
+
+      const list = sortList(filtered);
+      $('tweetCount').innerText = list.length;
+
+      // 当前筛选条件提示
+      const hintParts = [];
+      if (currentCategory !== '全部') hintParts.push(currentCategory);
+      if (kw) hintParts.push(`“${kw}”`);
+      const hintEl = $('activeFilterHint');
+      if (hintParts.length) {
+        hintEl.classList.remove('hidden');
+        hintEl.innerText = '· ' + hintParts.join(' / ');
+      } else {
+        hintEl.classList.add('hidden');
+        hintEl.innerText = '';
+      }
 
       if (list.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200/80 py-16 px-4 text-center">
-            <div class="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+          <div class="bg-white dark:bg-slate-900/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 py-16 px-4 text-center">
+            <div class="w-12 h-12 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
               <i class="fa-solid fa-inbox text-xl"></i>
             </div>
-            <p class="text-slate-600 text-sm font-medium mb-1">未找到相关推文</p>
-            <p class="text-slate-400 text-xs">尝试搜索其他关键词或选择不同分类</p>
+            <p class="text-slate-600 dark:text-slate-300 text-sm font-medium mb-1">未找到相关推文</p>
+            <p class="text-slate-400 dark:text-slate-500 text-xs mb-4">尝试搜索其他关键词，或选择不同分类</p>
+            <button onclick="resetFilters()" class="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity cursor-pointer">
+              <i class="fa-solid fa-rotate-left text-[10px]"></i> 重置筛选条件
+            </button>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = list.map(item => `
-        <a href="${item.url}" target="_blank" rel="noopener noreferrer" 
-           class="tweet-card-item group block bg-white rounded-xl border border-slate-200/80 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200">
-          
-          <!-- 卡片顶部：作者 + 分类 Badge + 日期 -->
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${item.avatar}" alt="${item.authorName}" class="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-slate-200">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="text-xs font-semibold text-slate-900 truncate">${item.authorName}</span>
-                <span class="text-[11px] text-slate-400 truncate">${item.authorHandle}</span>
+      const latestDate = tweetsData.map(t => t.date).sort().pop();
+
+      container.innerHTML = list.map((item, index) => {
+        const styleClass = CATEGORY_STYLES[item.category] || 'cat-slate';
+        const isLatest = item.date === latestDate && currentSort === 'newest' && !kw && currentCategory === '全部';
+        return `
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+             style="animation-delay:${Math.min(index, 12) * 35}ms"
+             class="tweet-card-item fade-up group relative block bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:shadow-lg hover:shadow-slate-200/70 dark:hover:shadow-black/30 hover:border-slate-300 dark:hover:border-slate-700">
+
+            <!-- 左侧渐变强调条 -->
+            <span class="pointer-events-none absolute left-0 top-5 bottom-5 w-[3px] rounded-r-full bg-gradient-to-b from-sky-400 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200"></span>
+
+            <div class="flex items-start gap-3.5">
+              <!-- 头像 -->
+              <div class="relative shrink-0">
+                <img src="${escapeHtml(item.avatar)}" alt="${escapeHtml(item.authorName)}" loading="lazy"
+                     class="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm bg-slate-100 dark:bg-slate-800">
+              </div>
+
+              <!-- 内容区 -->
+              <div class="min-w-0 flex-1">
+                <!-- 作者行 -->
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[13px] font-semibold text-slate-900 dark:text-slate-100 truncate">${highlight(item.authorName, kw)}</span>
+                    <span class="text-[11px] text-slate-400 dark:text-slate-500 truncate">${highlight(item.authorHandle, kw)}</span>
+                    ${isLatest ? `<span class="shrink-0 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-sky-500 text-white leading-none">最新</span>` : ''}
+                  </div>
+                  <time class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums shrink-0 hidden sm:inline-block">${escapeHtml(item.date)}</time>
+                </div>
+
+                <!-- 标题 -->
+                <h2 class="text-[15px] sm:text-base font-bold text-slate-800 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 leading-snug transition-colors">
+                  ${highlight(item.title, kw)}
+                </h2>
+
+                <!-- 摘要（可选字段） -->
+                ${item.summary ? `<p class="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2">${highlight(item.summary, kw)}</p>` : ''}
+
+                <!-- 底部信息行 -->
+                <div class="mt-3 flex items-center gap-2">
+                  <span class="cat-badge ${styleClass}">${escapeHtml(item.category)}</span>
+                  <span class="sm:hidden text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">${escapeHtml(item.date)}</span>
+                  <span class="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-400 dark:text-slate-500 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    阅读全文 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                  </span>
+                </div>
               </div>
             </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/60">
-                ${item.category}
-              </span>
-              <span class="text-[11px] text-slate-400 hidden sm:inline-block">${item.date}</span>
-            </div>
-          </div>
-
-          <!-- 卡片中部：推文标题 -->
-          <div class="mb-3">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800 group-hover:text-sky-600 leading-snug transition-colors">
-              ${item.title}
-            </h2>
-          </div>
-
-          <!-- 卡片底部：底部操作栏与外链提示 -->
-          <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 text-[11px] text-slate-400">
-            <span class="sm:hidden">${item.date}</span>
-            <span class="hidden sm:inline-block text-slate-400 group-hover:text-slate-600">Twitter / X 深度推文</span>
-            <span class="text-slate-400 group-hover:text-sky-600 font-medium flex items-center gap-1 ml-auto transition-colors">
-              阅读全文 <i class="fa-solid fa-arrow-up-right-from-square text-[10px] transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
-            </span>
-          </div>
-
-        </a>
-      `).join('');
+          </a>
+        `;
+      }).join('');
     }
 
-    // 筛选逻辑 (关键词 + 分类)
-    function filterTweets() {
-      const searchInput = document.getElementById('searchInput');
-      const clearSearchBtn = document.getElementById('clearSearchBtn');
-      const keyword = searchInput.value.toLowerCase().trim();
+    // 搜索输入
+    function onSearchInput() {
+      const input = $('searchInput');
+      keyword = input.value;
+      const hasValue = keyword.length > 0;
+      $('clearSearchBtn').classList.toggle('hidden', !hasValue);
+      $('kbdHint').classList.toggle('hidden', hasValue || window.innerWidth < 640);
+      renderTweets();
+    }
 
-      if (keyword.length > 0) {
-        clearSearchBtn.classList.remove('hidden');
-      } else {
-        clearSearchBtn.classList.add('hidden');
-      }
-
-      const filtered = tweetsData.filter(item => {
-        const matchesCategory = (currentCategory === '全部') || (item.category === currentCategory);
-        const matchesKeyword = item.title.toLowerCase().includes(keyword) || 
-                               item.authorName.toLowerCase().includes(keyword) ||
-                               item.authorHandle.toLowerCase().includes(keyword);
-        return matchesCategory && matchesKeyword;
-      });
-
-      renderTweets(sortByDateDesc(filtered));
+    // 清空搜索
+    function clearSearch() {
+      const input = $('searchInput');
+      input.value = '';
+      keyword = '';
+      $('clearSearchBtn').classList.add('hidden');
+      $('kbdHint').classList.remove('hidden');
+      renderTweets();
+      input.focus();
     }
 
     // 选择分类
     function selectCategory(category) {
       currentCategory = category;
       renderCategoryButtons();
-      filterTweets();
+      renderTweets();
     }
 
-    // 清空搜索
-    function clearSearch() {
-      const searchInput = document.getElementById('searchInput');
-      searchInput.value = '';
-      filterTweets();
-      searchInput.focus();
+    // 排序切换
+    function onSortChange() {
+      currentSort = $('sortSelect').value;
+      renderTweets();
     }
 
-    // 初始渲染（已按日期倒序，最新的排最上面）
+    // 重置全部筛选
+    function resetFilters() {
+      keyword = '';
+      currentCategory = '全部';
+      currentSort = 'newest';
+      $('searchInput').value = '';
+      $('sortSelect').value = 'newest';
+      $('clearSearchBtn').classList.add('hidden');
+      $('kbdHint').classList.remove('hidden');
+      renderCategoryButtons();
+      renderTweets();
+    }
+
+    // ---------- 主题切换 ----------
+    function applyTheme(theme) {
+      const dark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      const icon = $('themeIcon');
+      if (icon) {
+        icon.className = dark ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+      }
+    }
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem('kol-theme', next);
+      applyTheme(next);
+    }
+    (function initTheme() {
+      const saved = localStorage.getItem('kol-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+    })();
+
+    // ---------- 回到顶部 ----------
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.addEventListener('scroll', () => {
+      const btn = $('backToTopBtn');
+      const show = window.scrollY > 320;
+      btn.classList.toggle('opacity-0', !show);
+      btn.classList.toggle('translate-y-3', !show);
+      btn.classList.toggle('pointer-events-none', !show);
+    }, { passive: true });
+
+    // ---------- 键盘快捷键 ----------
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        $('searchInput').focus();
+      }
+      if (e.key === 'Escape' && document.activeElement === $('searchInput')) {
+        if ($('searchInput').value) {
+          clearSearch();
+        } else {
+          $('searchInput').blur();
+        }
+      }
+    });
+
+    // 初始渲染
+    renderStats();
     renderCategoryButtons();
-    renderTweets(sortByDateDesc(tweetsData));
+    renderTweets();
   </script>
 </body>
 </html>
